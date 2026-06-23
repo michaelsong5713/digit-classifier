@@ -32,24 +32,22 @@ for i in range(runs):
     class digit_classifier(nn.Module):
         def __init__(self):
             super().__init__()
-            self.linear1 = nn.Linear(rows*cols,256)
-            self.linear2 = nn.Linear(256,10)
-            self.relu = nn.ReLU()
+            self.block = nn.Sequential(
+                nn.Linear(rows*cols,256),
+                nn.ReLU(),
+                nn.Linear(256,10)
+            )
         def forward(self,x):
-            x = flatten_fn(x)
-            x = self.linear1(x)
-            x = self.relu(x)
-            x = self.linear2(x)
-            return x
+            return self.block(x)
 
     generations = 2
     model = digit_classifier()
     loss_func = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(),lr=0.001)
 
-    for i in range(generations):
+    for j in range(generations):
         for batch_data, batch_labels in train_dataloader:
-            output = model(batch_data)
+            output = model(flatten_fn(batch_data))
             loss = loss_func(output,batch_labels)
             loss.backward()
             optimizer.step()
@@ -60,7 +58,7 @@ for i in range(runs):
 
     with torch.no_grad():
         for batch_data, batch_labels in test_dataloader:
-            output = model(batch_data)
+            output = model(flatten_fn(batch_data))
             prediction = torch.argmax(output,dim=1)
             correct+=torch.sum(prediction==batch_labels)
             total+=prediction.size(0)
